@@ -247,7 +247,9 @@ func (a *App) installAutomaticMonitor(ctx context.Context, row projectRecord, id
 		}
 		goal := credentials.ObjectiveMS
 		if goal == 0 && !fixture {
-			goal = 1000
+			// Default below the 750ms bounded EXPLAIN ANALYZE timeout so real
+			// 10-700ms bottlenecks qualify for diagnosis and measurement.
+			goal = 10
 		}
 		if goal > 0 {
 			if err := identity.ConfigureDiscoveryObjective(ctx, token, goal); err != nil {
