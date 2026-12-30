@@ -243,6 +243,7 @@ func (a *App) routes() *http.ServeMux {
 	mux.HandleFunc("GET /api/projects/{id}/repair-worker", a.repairWorker)
 	mux.HandleFunc("POST /api/projects/{id}/repair-worker", a.repairWorker)
 	mux.HandleFunc("POST /app/projects/{id}/disconnect", a.requireAccount(a.disconnectProject))
+	mux.HandleFunc("POST /app/projects/{id}/remove", a.requireAccount(a.removeProject))
 	return mux
 }
 
@@ -493,4 +494,20 @@ func (a *App) disconnectProject(w http.ResponseWriter, r *http.Request, user aut
 		return
 	}
 	http.Redirect(w, r, "/app/projects/"+row.ID, http.StatusSeeOther)
+}
+
+func (a *App) removeProject(w http.ResponseWriter, r *http.Request, user auth.User) {
+	row, ok := a.ownedProject(w, r, user)
+	if !ok {
+		return
+	}
+	if err := a.projects.remove(r.Context(), row); err != nil {
+		if errors.Is(err, errProjectActive) {
+			http.Error(w, "Disconnect this project before removing it.", http.StatusConflict)
+			return
+		}
+		http.Error(w, "Could not remove this project. Try again.", http.StatusServiceUnavailable)
+		return
+	}
+	http.Redirect(w, r, "/app?view=projects", http.StatusSeeOther)
 }

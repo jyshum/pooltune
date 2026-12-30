@@ -185,10 +185,14 @@ h1, h2, h3, .brand, .portrait-caption strong, .metric-grid article > strong {
 .project-search:focus-within { outline: 1px solid var(--brand); }
 .directory .project-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .directory .project-link { display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-height: 144px; padding: clamp(14px,1.6vw,22px); }
+.directory .project-card { position: relative; }
 .directory .project-card h2 { font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
 .directory .card-provider { width: 22px; }
 .directory .project-arrow { color: var(--muted); }
 .directory .project-link:hover .project-arrow { color: var(--brand); }
+.directory .project-remove { position: absolute; top: 10px; right: 10px; z-index: 2; }
+.directory .project-remove button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.directory .project-remove button:hover, .directory .project-remove button:focus-visible { color: var(--text); }
 .project-card-footer { margin-top: auto; }
 .directory .status { padding: 0; border: 0; background: transparent; font: 11px var(--mono); }
 .directory-empty { border: 1px dashed var(--border); color: var(--muted); padding: 28px; margin: 0; }

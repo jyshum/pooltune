@@ -52,9 +52,9 @@
       </div>
       <ul class="project-grid">{{range .Projects}}
         <li class="project-card" data-project-name="{{.Name}}{{if .SharedName}} {{.Ref}}{{end}}"><a class="project-link" href="/app/projects/{{.ID}}">
-          <div class="project-card-heading"><span class="card-provider">{{template "logo-supabase"}}</span><span class="project-arrow" aria-hidden="true">↗</span></div>
+          <div class="project-card-heading"><span class="card-provider">{{template "logo-supabase"}}</span>{{if not .CanRemove}}<span class="project-arrow" aria-hidden="true">↗</span>{{end}}</div>
           <h2>{{.Name}}</h2>{{if .SharedName}}<small class="duplicate-ref">Ref · {{.Ref}}</small>{{end}}<div class="project-card-footer">{{template "status" .Status}}</div>
-        </a></li>
+        </a>{{if .CanRemove}}<form class="project-remove" action="/app/projects/{{.ID}}/remove" method="post"><button type="submit" aria-label="Remove {{.Name}}" title="Remove {{.Name}}">×</button></form>{{end}}</li>
       {{end}}</ul>
       {{if .Projects}}<p class="directory-empty" id="no-matches" role="status" hidden>No matching projects.</p>{{else}}<p class="directory-empty">No projects yet.</p>{{end}}
     </section>

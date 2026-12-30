@@ -42,6 +42,7 @@ type ProjectView struct {
 	Allowed                               int
 	Epoch                                 int64
 	AgentPaused, DisconnectPending        bool
+	CanRemove                             bool
 	ID, Name, Ref, Status, Role, LastPoll string
 	SetupSQL, QuerySQL                    string
 	QuickStart                            bool
@@ -132,10 +133,10 @@ func baseProjectView(row projectRecord) ProjectView {
 	if row.AgentPaused {
 		status = "Paused"
 	}
-	if row.SupabaseBlocked {
+	if row.Epoch > 0 && row.SupabaseBlocked {
 		status = "Reconnect Supabase"
 	}
-	return ProjectView{Epoch: row.Epoch, AgentPaused: row.AgentPaused, SupabaseBlocked: row.SupabaseBlocked, ID: row.ID, Name: row.Name, Ref: row.Ref, Status: status}
+	return ProjectView{Epoch: row.Epoch, AgentPaused: row.AgentPaused, SupabaseBlocked: row.SupabaseBlocked, CanRemove: row.Epoch <= 0 || row.SupabaseBlocked, ID: row.ID, Name: row.Name, Ref: row.Ref, Status: status}
 }
 
 func formatBudgetUSD(micros int64) string {

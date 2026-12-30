@@ -271,11 +271,38 @@ func (s projectStore) disconnect(ctx context.Context, project projectRecord) err
 		if _, err := tx.Exec(ctx, `DELETE FROM pooltune_app.repair_worker_links WHERE project_id=$1`, project.ID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE pooltune_app.projects SET epoch=-$3::bigint,secret=NULL,pending_setup=NULL,agent_paused=false,pause_cleanup=false WHERE owner_id=$1 AND id=$2`, project.Owner, project.ID, epoch)
+		_, err := tx.Exec(ctx, `UPDATE pooltune_app.projects SET epoch=-$3::bigint,secret=NULL,pending_setup=NULL,agent_paused=false,pause_cleanup=false,supabase_blocked=false WHERE owner_id=$1 AND id=$2`, project.Owner, project.ID, epoch)
 		if err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM pooltune_app.supabase_cli_credentials WHERE ref=$1 AND NOT EXISTS(SELECT FROM pooltune_app.projects WHERE ref=$1 AND (epoch>0 OR pending_setup IS NOT NULL))`, project.Ref)
+		return err
+	})
+}
+
+func (s projectStore) remove(ctx context.Context, project projectRecord) error {
+	identity, err := project.identity()
+	if err != nil {
+		return err
+	}
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		var epoch int64
+		var blocked bool
+		if err := tx.QueryRow(ctx, `SELECT epoch, supabase_blocked FROM pooltune_app.projects WHERE owner_id=$1 AND id=$2 FOR UPDATE`, project.Owner, project.ID).Scan(&epoch, &blocked); err != nil {
+			return err
+		}
+		if epoch > 0 && !blocked {
+			return errProjectActive
+		}
+		if epoch > 0 {
+			if err := hostedquery.DisconnectProjectMonitorTx(ctx, tx, identity); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM pooltune_app.projects WHERE owner_id=$1 AND id=$2`, project.Owner, project.ID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM pooltune_app.supabase_cli_credentials WHERE ref=$1 AND NOT EXISTS(SELECT FROM pooltune_app.projects WHERE ref=$1 AND (epoch>0 OR pending_setup IS NOT NULL))`, project.Ref)
 		return err
 	})
 }
