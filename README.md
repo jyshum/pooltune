@@ -87,6 +87,12 @@ With investigations enabled, each project runs two main Go workers. One samples 
 - **Send index evidence up front.** Including the query plan and existing-index check makes the first prompt larger and saves a model round trip. Across six paired replays of one lookup, median investigation time fell from 2.56 s to 1.61 s. [Replay results](docs/design/hosted-query-agent/index-slice.md#one-claude-request-versus-two)
 - **Record intent before changing the database.** Each repair adds a PostgreSQL write. After a restart, the worker can check whether an interrupted operation completed before deciding whether to retry. [Recovery design](docs/design/hosted-query-agent/overview.md#why-the-worker-remembers-unfinished-work)
 
+## How I built this (and AI tools used)
+
+Pooltune started at Cal Hacks in San Francisco after talking with Bay Area startup founders and sponsors about the pain of scaling PostgreSQL workloads without a dedicated DBA. What began as a hackathon connection-scaling prototype (`legacy/`) didn’t feel like the right long-term product fit, so I pivoted on my own and rebuilt it as an out-of-band PostgreSQL tuning agent on Railway and Supabase.
+
+I used **Codex**, **Claude**, and **Antigravity** to iterate quickly on Go workers, TypeScript/LangGraph code, and integration tests, steering each milestone with written design docs under `docs/design/`. Where I stepped in myself was product and architecture direction — moving Pooltune completely out of the application request path, switching the backend from Rust to Go for the workload and deadline, keeping all SQL execution and permission checks strictly in Go, and debugging live Railway-to-Supabase staging failures (such as cross-region network timeouts and mismatched latency defaults) that unit tests didn’t catch.
+
 ## What's next
 
 - **More PostgreSQL deployments.** Add a direct connection for self-hosted PostgreSQL, then test other managed providers. For each environment, verify which statistics the agent can read and which repairs its database role can run.
